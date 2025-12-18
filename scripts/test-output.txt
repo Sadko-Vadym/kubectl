@@ -1,0 +1,12 @@
+# Example output from kube-system namespace
+# This is a sample output showing what the plugin returns
+
+Resource, Namespace, Name, CPU, Memory
+pod, kube-system, coredns-5d78c9869d-8xqzk, 3m, 15Mi
+pod, kube-system, etcd-minikube, 25m, 89Mi
+pod, kube-system, kube-apiserver-minikube, 45m, 256Mi
+pod, kube-system, kube-controller-manager-minikube, 18m, 54Mi
+pod, kube-system, kube-proxy-7xm2k, 1m, 18Mi
+pod, kube-system, kube-scheduler-minikube, 4m, 21Mi
+pod, kube-system, storage-provisioner, 2m, 12Mi
+

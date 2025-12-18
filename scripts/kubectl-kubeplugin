@@ -1,0 +1,88 @@
+#!/bin/bash
+
+# kubectl-kubeplugin - A kubectl plugin to retrieve resource usage statistics
+# Usage: kubectl kubeplugin <resource-type> <namespace>
+# Example: kubectl kubeplugin pod kube-system
+
+# Function to display usage information
+usage() {
+    echo "Usage: kubectl kubeplugin <resource-type> <namespace>"
+    echo ""
+    echo "Arguments:"
+    echo "  resource-type    Type of Kubernetes resource (e.g., pod, deployment, node)"
+    echo "  namespace        Namespace to query (use 'all' for all namespaces)"
+    echo ""
+    echo "Examples:"
+    echo "  kubectl kubeplugin pod kube-system"
+    echo "  kubectl kubeplugin deployment default"
+    echo "  kubectl kubeplugin pod all"
+    echo ""
+    echo "Output format: Resource, Namespace, Name, CPU, Memory"
+    exit 1
+}
+
+# Check if required arguments are provided
+if [ $# -lt 2 ]; then
+    echo "Error: Missing required arguments"
+    usage
+fi
+
+# Define command-line arguments
+RESOURCE_TYPE=$1
+NAMESPACE=$2
+
+# Validate resource type
+if [ -z "$RESOURCE_TYPE" ]; then
+    echo "Error: Resource type cannot be empty"
+    usage
+fi
+
+# Validate namespace
+if [ -z "$NAMESPACE" ]; then
+    echo "Error: Namespace cannot be empty"
+    usage
+fi
+
+# Print header
+echo "Resource, Namespace, Name, CPU, Memory"
+
+# Build kubectl command based on namespace parameter
+if [ "$NAMESPACE" = "all" ]; then
+    KUBECTL_CMD="kubectl top $RESOURCE_TYPE --all-namespaces"
+else
+    KUBECTL_CMD="kubectl top $RESOURCE_TYPE -n $NAMESPACE"
+fi
+
+# Retrieve resource usage statistics from Kubernetes
+$KUBECTL_CMD 2>/dev/null | tail -n +2 | while read -r line
+do
+    # Extract information based on whether we're querying all namespaces
+    if [ "$NAMESPACE" = "all" ]; then
+        # Format: NAMESPACE NAME CPU(cores) MEMORY(bytes)
+        NS=$(echo "$line" | awk '{print $1}')
+        NAME=$(echo "$line" | awk '{print $2}')
+        CPU=$(echo "$line" | awk '{print $3}')
+        MEMORY=$(echo "$line" | awk '{print $4}')
+    else
+        # Format: NAME CPU(cores) MEMORY(bytes)
+        NS=$NAMESPACE
+        NAME=$(echo "$line" | awk '{print $1}')
+        CPU=$(echo "$line" | awk '{print $2}')
+        MEMORY=$(echo "$line" | awk '{print $3}')
+    fi
+    
+    # Output the statistics to the console
+    echo "$RESOURCE_TYPE, $NS, $NAME, $CPU, $MEMORY"
+done
+
+# Check if kubectl command failed
+if [ $? -ne 0 ]; then
+    echo "Error: Failed to retrieve resource statistics"
+    echo "Please ensure:"
+    echo "  1. kubectl is installed and configured"
+    echo "  2. You have access to the cluster"
+    echo "  3. The namespace exists"
+    echo "  4. Metrics server is installed in the cluster"
+    exit 1
+fi
+
